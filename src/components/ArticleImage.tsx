@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Image, type ImageStyle, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { COLORS, SPACING } from '../theme/tokens';
@@ -19,13 +19,9 @@ export function ArticleImage({
   fallbackLabel = 'LokalNews Dispatch',
   iconSize = 32,
 }: ArticleImageProps) {
-  const [hasImageError, setHasImageError] = useState(false);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
 
-  useEffect(() => {
-    setHasImageError(false);
-  }, [uri]);
-
-  const showImage = Boolean(uri) && !hasImageError;
+  const showImage = Boolean(uri) && failedUri !== uri;
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -34,7 +30,7 @@ export function ArticleImage({
           source={{ uri }}
           style={[styles.image, imageStyle]}
           resizeMode="cover"
-          onError={() => setHasImageError(true)}
+          onError={() => setFailedUri(uri)}
         />
       ) : (
         <View style={styles.fallback}>

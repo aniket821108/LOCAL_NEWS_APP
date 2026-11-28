@@ -31,59 +31,64 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
 
   const activeRequestRef = useRef<AbortController | null>(null);
 
-  const loadArticles = useCallback(async (mode: FetchMode) => {
+  const runFetch = useCallback((mode: FetchMode) => {
     activeRequestRef.current?.abort();
     const controller = new AbortController();
     activeRequestRef.current = controller;
 
+    fetchArticles({ signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setError(null);
+        setArticles(data);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
+          return;
+        }
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Something went wrong while fetching news. Please try again.';
+        setError(message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          if (mode === 'initial') {
+            setLoading(false);
+          } else {
+            setRefreshing(false);
+          }
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    runFetch('initial');
+
+    return () => {
+      activeRequestRef.current?.abort();
+    };
+  }, [runFetch]);
+
+  const handleRetry = useCallback(() => {
+    const mode: FetchMode = articles.length > 0 ? 'refresh' : 'initial';
     setError(null);
     if (mode === 'initial') {
       setLoading(true);
     } else {
       setRefreshing(true);
     }
-
-    try {
-      const data = await fetchArticles({ signal: controller.signal });
-      if (controller.signal.aborted) {
-        return;
-      }
-      setArticles(data);
-    } catch (err: unknown) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
-        return;
-      }
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Something went wrong while fetching news. Please try again.';
-      setError(message);
-    } finally {
-      if (!controller.signal.aborted) {
-        if (mode === 'initial') {
-          setLoading(false);
-        } else {
-          setRefreshing(false);
-        }
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadArticles('initial');
-
-    return () => {
-      activeRequestRef.current?.abort();
-    };
-  }, [loadArticles]);
-
-  const handleRetry = useCallback(() => {
-    void loadArticles(articles.length > 0 ? 'refresh' : 'initial');
-  }, [articles.length, loadArticles]);
+    runFetch(mode);
+  }, [articles.length, runFetch]);
 
   const handleRefresh = useCallback(() => {
-    void loadArticles('refresh');
-  }, [loadArticles]);
+    setError(null);
+    setRefreshing(true);
+    runFetch('refresh');
+  }, [runFetch]);
 
   const handleArticlePress = useCallback(
     (article: Article) => {
