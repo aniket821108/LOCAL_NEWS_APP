@@ -1,53 +1,83 @@
 # LocalNews
 
-A fast, clean mobile news reader inspired by regional Indian news and classifieds apps, built with React Native, Expo, and TypeScript.
+A modern, editorial-style mobile and web news reader built with React Native, Expo, and TypeScript.
 
 **Live Web Demo:** [https://localnewsapp.vercel.app](https://localnewsapp.vercel.app)
 
 ## Features
 
-- **Curated News Feed (`HomeScreen`)**: Displays live articles fetched from the Spaceflight News API v4 (`?limit=20`) in a smooth `FlatList` with rounded editorial cards, cover images (with fallback placeholders), source badges, and relative timestamps.
-- **Client-Side Title Search (`SearchBar`)**: Instant headline filtering by article title with a one-tap clear action and empty-search feedback.
-- **Pull-to-Refresh**: Swipe down on the feed to reload the latest stories.
-- **Article Detail Reader (`DetailScreen`)**: Tap any card to view the full cover image, publication source, timestamp, author attribution (when available), complete summary, and a **Read Full Article** button powered by `Linking.openURL`.
-- **Loading & Error States (`ErrorView`)**: Displays a centered `ActivityIndicator` during initial loading and a friendly error screen with a **Retry** button on network or server failures (plus an inline retry banner if a refresh fails while articles are already loaded).
-- **Clean Mobile UI**: Consistent spacing, subtle card elevation, safe-area awareness, and a high-contrast dark-text-on-white theme with warm vermilion editorial accents.
+- **Editorial Home Feed (`HomeScreen`)**:
+  - Time-of-day greeting, live/cached/offline status badge, and **LocalNews** masthead.
+  - **Breaking Dispatch** strip, **Featured Story** hero card, **Trending Now** horizontal carousel, and **Latest Dispatches** feed.
+  - Category filtering across **All News**, **Featured**, **Analysis & Blogs** (`/v4/blogs/`), **Mission Reports** (`/v4/reports/`), and **Space Agencies**.
+  - Live client-side headline search with auto-suggestions and animated skeleton loading states.
+- **Discovery & Advanced Search (`ExploreScreen`)**:
+  - Client-side + live Spaceflight News API search (`/v4/articles/?search=...`).
+  - Persisted **Recent Searches** history, **Trending Topics** (`# SpaceX`, `# NASA`, `# ISRO`, `# Artemis`, etc.), and verified **Publisher** filters powered by `/v4/info/`.
+- **Persistent Bookmarks (`BookmarksScreen`)**:
+  - Save/unbookmark articles across cards and the reader screen with `AsyncStorage` persistence.
+  - Live saved count badge on the Bookmarks tab, search inside saved stories, and friendly empty state.
+- **Immersive Article Reader (`DetailScreen`)**:
+  - Scroll-tracked reading progress bar, full cover image, source & content-type badges, author attribution, publication date, and estimated reading time.
+  - Native **Share** action (`Share.share` / Web Share API), quick **Save Story** toggle, **Read Full Article** CTA (`Linking.openURL`), and **Related Stories** recommendations.
+- **Light, Dark & System Themes (`ProfileScreen`)**:
+  - Persisted **System Default**, **Light Editorial**, and **Dark Night Reader** themes synced across tabs, headers, and cards.
+  - Reader stats overview, manual feed sync, cache & search history clearing, and transparent data/privacy details.
+- **Offline-Friendly Experience**:
+  - Caches feed snapshots locally via `AsyncStorage`, detects connectivity with `expo-network`, displays a clear offline/cached banner, and handles image/API failures gracefully.
 
 ## Tech Stack
 
 - **Framework**: React Native (`0.88.1`) with Expo (`~58.1.0`)
 - **Language**: TypeScript (`~6.0.3`, strict mode)
-- **Navigation**: `@react-navigation/native` (`^7.5.2`) & `@react-navigation/native-stack` (`^7.21.1`)
-- **UI & Platform**: `react-native-safe-area-context`, `react-native-screens`, `@expo/vector-icons`, `expo-font`, `expo-status-bar`, `react-native-web`
-- **News API**: [Spaceflight News API v4](https://api.spaceflightnewsapi.net/v4/articles/?limit=20) (free, no API key required)
+- **Navigation**: `@react-navigation/native` (`^7.5.2`), `@react-navigation/native-stack` (`^7.21.1`), `@react-navigation/bottom-tabs` (`^7.22.0`)
+- **Storage & Platform**: `@react-native-async-storage/async-storage`, `expo-network`, `expo-haptics`, `react-native-safe-area-context`, `react-native-screens`, `@expo/vector-icons`, `expo-font`, `expo-status-bar`, `react-native-web`
+- **News API**: [Spaceflight News API v4](https://api.spaceflightnewsapi.net/v4/articles/?limit=20) (free, no API key required; modular client ready for future regional news providers)
 - **Web Deployment**: Vercel (`vercel.json` with `npx expo export -p web`)
 
 ## Project Structure
 
 ```text
-├── App.tsx                       # Root NavigationContainer and native-stack setup
+├── App.tsx                       # Providers, Bottom Tab Navigator, and Native Stack setup
 ├── vercel.json                   # Vercel SPA build & rewrite configuration for Expo Web
 ├── src/
 │   ├── api/
-│   │   └── newsApi.ts            # Typed Spaceflight News API client with timeout & error handling
+│   │   └── newsApi.ts            # Typed Spaceflight News API v4 client (articles, featured, blogs, reports, info)
 │   ├── components/
-│   │   ├── ArticleImage.tsx      # Image wrapper with graceful fallback UI
-│   │   ├── ErrorView.tsx         # Friendly error state with Retry action
-│   │   ├── NewsCard.tsx          # Rounded feed card (image, source, date, title)
-│   │   └── SearchBar.tsx         # Top search input for client-side title filtering
+│   │   ├── ArticleImage.tsx      # Fade-in image wrapper with graceful fallback UI
+│   │   ├── CategoryChips.tsx     # Reusable horizontal category selector
+│   │   ├── EmptyState.tsx        # Reusable themed empty state with action CTA
+│   │   ├── ErrorView.tsx         # Friendly error card with Retry action
+│   │   ├── NewsCard.tsx          # Featured, standard, and compact cards with bookmark & share
+│   │   ├── OfflineBanner.tsx     # Offline / cached-feed indicator banner
+│   │   ├── SearchBar.tsx         # Theme-aware search input with clear button
+│   │   └── SkeletonLoader.tsx    # Pulsing skeleton placeholder cards
+│   ├── context/
+│   │   ├── BookmarksContext.tsx  # Persisted bookmarks state & haptic toggle
+│   │   ├── NewsContext.tsx       # Dashboard feed, offline cache, connectivity & search history
+│   │   └── ThemeContext.tsx      # System / Light / Dark theme provider & navigation theme
 │   ├── screens/
-│   │   ├── DetailScreen.tsx      # Full article view and external "Read Full Article" CTA
-│   │   └── HomeScreen.tsx        # News feed with search, pull-to-refresh, loading & error states
+│   │   ├── BookmarksScreen.tsx   # Saved stories list with filter & clear actions
+│   │   ├── DetailScreen.tsx      # Reader view with progress bar, share, bookmark & related stories
+│   │   ├── ExploreScreen.tsx     # Search, history, trending topics & verified publisher filters
+│   │   ├── HomeScreen.tsx        # Editorial home feed with breaking, featured, trending & categories
+│   │   └── ProfileScreen.tsx     # Appearance theme switcher, cache management & app info
+│   ├── storage/
+│   │   └── appStorage.ts         # AsyncStorage helpers for bookmarks, cache, theme & history
 │   ├── theme/
-│   │   └── tokens.ts             # Shared colors, spacing, border radii, and shadow tokens
+│   │   └── tokens.ts             # Light/Dark palettes, typography scale, spacing, radii & shadows
 │   ├── types/
-│   │   ├── article.ts            # Article and API response interfaces
-│   │   ├── navigation.ts         # RootStackParamList and typed screen props
+│   │   ├── article.ts            # Article, ContentKind, FeedCategory & API response interfaces
+│   │   ├── navigation.ts         # RootTabParamList, RootStackParamList & typed screen props
+│   │   ├── theme.ts              # ThemeMode and ThemeColors types
 │   │   └── index.ts              # Shared type exports
 │   └── utils/
-│       ├── date.ts               # Relative and full timestamp formatting helpers
-│       └── filterArticles.ts     # Client-side title filter helper
-└── assets/                       # App icons and splash assets
+│       ├── date.ts               # Greeting, edition date & timestamp formatters
+│       ├── filterArticles.ts     # Search filtering, suggestions, category labels & related stories
+│       ├── haptics.ts            # Cross-platform safe haptic feedback helpers
+│       ├── readingTime.ts        # Reading time estimate helper
+│       └── shareArticle.ts       # Cross-platform native Share & Web Share helper
+├── assets/                       # App icons and splash assets
 └── docs/
     └── screenshots/              # App screenshots showcased in README
 ```
@@ -78,9 +108,10 @@ npx expo start
 ### Verification Commands
 
 ```bash
-npx tsc --noEmit   # TypeScript typecheck
-npm run lint       # ESLint checks via expo lint
-npx expo-doctor    # Expo SDK & dependency health checks
+npx tsc --noEmit          # TypeScript strict typecheck
+npm run lint              # ESLint checks via expo lint
+npx expo-doctor           # Expo SDK & dependency health checks
+npx expo export -p web    # Build production web bundle to dist/
 ```
 
 ## Screenshots

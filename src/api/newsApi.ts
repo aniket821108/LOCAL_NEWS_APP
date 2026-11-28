@@ -1,6 +1,13 @@
-import type { Article, SpaceflightArticlesResponse } from '../types';
+import type {
+  Article,
+  CachedFeedSnapshot,
+  ContentKind,
+  SpaceflightArticlesResponse,
+  SpaceflightInfoResponse,
+} from '../types';
 
-export const SPACEFLIGHT_NEWS_API_BASE = 'https://api.spaceflightnewsapi.net/v4/articles/';
+export const SPACEFLIGHT_NEWS_API_ROOT = 'https://api.spaceflightnewsapi.net/v4';
+export const SPACEFLIGHT_NEWS_API_BASE = `${SPACEFLIGHT_NEWS_API_ROOT}/articles/`;
 export const DEFAULT_ARTICLE_LIMIT = 20;
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -18,10 +25,21 @@ export class NewsApiError extends Error {
 
 export interface FetchArticlesOptions {
   limit?: number;
+  offset?: number;
+  newsSite?: string;
+  search?: string;
+  isFeatured?: boolean;
+  kind?: ContentKind;
   signal?: AbortSignal;
 }
 
-function normalizeArticle(raw: Article): Article {
+const ENDPOINT_BY_KIND: Record<ContentKind, string> = {
+  article: `${SPACEFLIGHT_NEWS_API_ROOT}/articles/`,
+  blog: `${SPACEFLIGHT_NEWS_API_ROOT}/blogs/`,
+  report: `${SPACEFLIGHT_NEWS_API_ROOT}/reports/`,
+};
+
+function normalizeArticle(raw: Article, kind: ContentKind): Article {
   return {
     ...raw,
     title: typeof raw.title === 'string' ? raw.title.trim() : 'Untitled Article',
@@ -33,6 +51,7 @@ function normalizeArticle(raw: Article): Article {
         : 'LocalNews',
     published_at: typeof raw.published_at === 'string' ? raw.published_at : '',
     url: typeof raw.url === 'string' ? raw.url.trim() : '',
+    kind: raw.kind ?? kind,
   };
 }
 
@@ -44,10 +63,7 @@ function isValidArticleRecord(item: unknown): item is Article {
   return typeof candidate.id === 'number' && typeof candidate.title === 'string';
 }
 
-export async function fetchArticles(options: FetchArticlesOptions = {}): Promise<Article[]> {
-  const { limit = DEFAULT_ARTICLE_LIMIT, signal } = options;
-  const endpoint = `${SPACEFLIGHT_NEWS_API_BASE}?limit=${encodeURIComponent(String(limit))}`;
-
+async function fetchJsonWithTimeout<T>(url: string, signal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
 
@@ -71,7 +87,7 @@ export async function fetchArticles(options: FetchArticlesOptions = {}): Promise
   }
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(url, {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -86,19 +102,7 @@ export async function fetchArticles(options: FetchArticlesOptions = {}): Promise
       );
     }
 
-    const payload: unknown = await response.json();
-
-    if (
-      !payload ||
-      typeof payload !== 'object' ||
-      !Array.isArray((payload as SpaceflightArticlesResponse).results)
-    ) {
-      throw new NewsApiError('Received an unexpected response from the news feed.');
-    }
-
-    return (payload as SpaceflightArticlesResponse).results
-      .filter(isValidArticleRecord)
-      .map(normalizeArticle);
+    return (await response.json()) as T;
   } catch (error) {
     if (error instanceof NewsApiError) {
       throw error;
@@ -123,4 +127,91 @@ export async function fetchArticles(options: FetchArticlesOptions = {}): Promise
       signal.removeEventListener('abort', handleCallerAbort);
     }
   }
+}
+
+export async function fetchArticles(options: FetchArticlesOptions = {}): Promise<Article[]> {
+  const {
+    limit = DEFAULT_ARTICLE_LIMIT,
+    offset,
+    newsSite,
+    search,
+    isFeatured,
+    kind = 'article',
+    signal,
+  } = options;
+
+  const params = new URLSearchParams();
+  params.set('limit', String(limit));
+
+  if (typeof offset === 'number' && offset > 0) {
+    params.set('offset', String(offset));
+  }
+  if (newsSite && newsSite.trim()) {
+    params.set('news_site', newsSite.trim());
+  }
+  if (search && search.trim()) {
+    params.set('search', search.trim());
+  }
+  if (isFeatured) {
+    params.set('is_featured', 'true');
+  }
+
+  const baseUrl = ENDPOINT_BY_KIND[kind];
+  const endpoint = `${baseUrl}?${params.toString()}`;
+  const payload = await fetchJsonWithTimeout<unknown>(endpoint, signal);
+
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    !Array.isArray((payload as SpaceflightArticlesResponse).results)
+  ) {
+    throw new NewsApiError('Received an unexpected response from the news feed.');
+  }
+
+  return (payload as SpaceflightArticlesResponse).results
+    .filter(isValidArticleRecord)
+    .map((item) => normalizeArticle(item, kind));
+}
+
+export async function fetchNewsSites(signal?: AbortSignal): Promise<string[]> {
+  const payload = await fetchJsonWithTimeout<unknown>(`${SPACEFLIGHT_NEWS_API_ROOT}/info/`, signal);
+
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    !Array.isArray((payload as SpaceflightInfoResponse).news_sites)
+  ) {
+    return [];
+  }
+
+  return (payload as SpaceflightInfoResponse).news_sites
+    .filter((site): site is string => typeof site === 'string' && site.trim().length > 0)
+    .map((site) => site.trim());
+}
+
+export async function fetchDashboardFeed(signal?: AbortSignal): Promise<CachedFeedSnapshot> {
+  const articlesPromise = fetchArticles({ limit: DEFAULT_ARTICLE_LIMIT, kind: 'article', signal });
+  const featuredPromise = fetchArticles({ limit: 8, isFeatured: true, kind: 'article', signal });
+  const blogsPromise = fetchArticles({ limit: 12, kind: 'blog', signal });
+  const reportsPromise = fetchArticles({ limit: 10, kind: 'report', signal });
+  const sitesPromise = fetchNewsSites(signal);
+
+  const [articles, featuredRes, blogsRes, reportsRes, sitesRes] = await Promise.all([
+    articlesPromise,
+    featuredPromise.catch(() => [] as Article[]),
+    blogsPromise.catch(() => [] as Article[]),
+    reportsPromise.catch(() => [] as Article[]),
+    sitesPromise.catch(() => [] as string[]),
+  ]);
+
+  const fallbackPublishers = Array.from(new Set(articles.map((item) => item.news_site)));
+
+  return {
+    articles,
+    featured: featuredRes.length > 0 ? featuredRes : articles.slice(0, 3),
+    blogs: blogsRes,
+    reports: reportsRes,
+    publishers: sitesRes.length > 0 ? sitesRes : fallbackPublishers,
+    cachedAt: new Date().toISOString(),
+  };
 }

@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CARD_SHADOW, COLORS, RADII, SPACING } from '../theme/tokens';
+import { useAppTheme } from '../context/ThemeContext';
+import { getCardShadow, ICON_SIZES, RADII, SPACING } from '../theme/tokens';
 
 interface ErrorViewProps {
   title?: string;
@@ -17,24 +18,39 @@ export function ErrorView({
   onRetry,
   retryLabel = 'Retry',
 }: ErrorViewProps) {
+  const { colors, isDark } = useAppTheme();
+
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.iconBadge}>
-          <Ionicons name="cloud-offline-outline" size={32} color={COLORS.accent} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderSubtle,
+          },
+          getCardShadow(isDark),
+        ]}
+      >
+        <View style={[styles.iconBadge, { backgroundColor: colors.accentSoft }]}>
+          <Ionicons name="cloud-offline-outline" size={ICON_SIZES.xxl} color={colors.accent} />
         </View>
 
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+        <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
         <Pressable
           onPress={onRetry}
           accessibilityRole="button"
           accessibilityLabel={retryLabel}
-          style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
+          style={({ pressed }) => [
+            styles.retryButton,
+            { backgroundColor: colors.accent },
+            pressed && styles.retryButtonPressed,
+          ]}
         >
-          <Ionicons name="refresh" size={18} color={COLORS.white} />
-          <Text style={styles.retryText}>{retryLabel}</Text>
+          <Ionicons name="refresh" size={ICON_SIZES.md} color={colors.white} />
+          <Text style={[styles.retryText, { color: colors.white }]}>{retryLabel}</Text>
         </Pressable>
       </View>
     </View>
@@ -47,25 +63,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.xl,
-    backgroundColor: COLORS.background,
   },
   card: {
     width: '100%',
     maxWidth: 360,
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
     borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
     paddingVertical: SPACING.xxl,
     paddingHorizontal: SPACING.xl,
-    ...CARD_SHADOW,
   },
   iconBadge: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.lg,
@@ -73,14 +84,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 19,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     textAlign: 'center',
     marginBottom: SPACING.sm,
   },
   message: {
     fontSize: 14,
     lineHeight: 21,
-    color: COLORS.textSecondary,
     textAlign: 'center',
     marginBottom: SPACING.xl,
   },
@@ -89,18 +98,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.sm,
-    backgroundColor: COLORS.accent,
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
     borderRadius: RADII.md,
   },
   retryButtonPressed: {
-    backgroundColor: COLORS.accentDark,
+    opacity: 0.9,
     transform: [{ scale: 0.99 }],
   },
   retryText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.white,
   },
 });

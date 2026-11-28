@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Image, type ImageStyle, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Animated, type ImageStyle, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import { COLORS, SPACING } from '../theme/tokens';
+import { useAppTheme } from '../context/ThemeContext';
+import { ICON_SIZES, SPACING } from '../theme/tokens';
 
 interface ArticleImageProps {
   uri: string;
@@ -17,25 +18,46 @@ export function ArticleImage({
   containerStyle,
   imageStyle,
   fallbackLabel = 'LocalNews Dispatch',
-  iconSize = 32,
+  iconSize = ICON_SIZES.xxl,
 }: ArticleImageProps) {
+  const { colors } = useAppTheme();
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [loadedUri, setLoadedUri] = useState<string | null>(null);
+  const [fadeAnim] = useState(() => new Animated.Value(1));
 
   const showImage = Boolean(uri) && failedUri !== uri;
+  const isLoaded = loadedUri === uri;
+
+  const handleLoadStart = () => {
+    if (loadedUri !== uri) {
+      fadeAnim.setValue(0.35);
+    }
+  };
+
+  const handleLoadEnd = () => {
+    setLoadedUri(uri);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  };
 
   return (
-    <View style={[styles.container, containerStyle]}>
+    <View style={[styles.container, { backgroundColor: colors.surfaceMuted }, containerStyle]}>
       {showImage ? (
-        <Image
+        <Animated.Image
           source={{ uri }}
-          style={[styles.image, imageStyle]}
+          style={[styles.image, { opacity: isLoaded ? 1 : fadeAnim }, imageStyle]}
           resizeMode="cover"
+          onLoadStart={handleLoadStart}
+          onLoadEnd={handleLoadEnd}
           onError={() => setFailedUri(uri)}
         />
       ) : (
-        <View style={styles.fallback}>
-          <Ionicons name="newspaper-outline" size={iconSize} color={COLORS.textMuted} />
-          <Text style={styles.fallbackText}>{fallbackLabel}</Text>
+        <View style={[styles.fallback, { backgroundColor: colors.surfaceMuted }]}>
+          <Ionicons name="newspaper-outline" size={iconSize} color={colors.textMuted} />
+          <Text style={[styles.fallbackText, { color: colors.textMuted }]}>{fallbackLabel}</Text>
         </View>
       )}
     </View>
@@ -45,7 +67,6 @@ export function ArticleImage({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: COLORS.surfaceMuted,
     overflow: 'hidden',
   },
   image: {
@@ -57,11 +78,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xs,
-    backgroundColor: COLORS.surfaceMuted,
   },
   fallbackText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.textMuted,
   },
 });

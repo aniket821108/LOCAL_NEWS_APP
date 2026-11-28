@@ -79,3 +79,21 @@ export function formatFullPublishedDate(isoString: string): string {
 
   return `${weekday}, ${datePart} • ${hours12}:${minutes} ${period}`;
 }
+
+export function getGreetingByHour(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 12) {
+    return 'Good morning';
+  }
+  if (hour < 17) {
+    return 'Good afternoon';
+  }
+  return 'Good evening';
+}
+
+export function formatEditionBannerDate(now: Date = new Date()): string {
+  const weekday = WEEKDAYS[now.getDay()];
+  const day = now.getDate();
+  const month = SHORT_MONTHS[now.getMonth()];
+  return `${weekday}, ${day} ${month}`;
+}

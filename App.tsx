@@ -1,52 +1,111 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BookmarksProvider, useBookmarks } from './src/context/BookmarksContext';
+import { NewsProvider } from './src/context/NewsContext';
+import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
+import { BookmarksScreen } from './src/screens/BookmarksScreen';
 import { DetailScreen } from './src/screens/DetailScreen';
+import { ExploreScreen } from './src/screens/ExploreScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
-import { COLORS, SPACING } from './src/theme/tokens';
-import type { RootStackParamList } from './src/types';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { ICON_SIZES } from './src/theme/tokens';
+import type { RootStackParamList, RootTabParamList } from './src/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<RootTabParamList>();
 
-function BrandHeaderTitle() {
+function MainTabsNavigator() {
+  const { colors } = useAppTheme();
+  const { bookmarks } = useBookmarks();
+
   return (
-    <View style={styles.brandRow}>
-      <View style={styles.brandDot} />
-      <Text style={styles.brandTitle}>LocalNews</Text>
-    </View>
+    <Tab.Navigator
+      initialRouteName="HomeTab"
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: {
+          backgroundColor: colors.tabBarBackground,
+          borderTopColor: colors.tabBarBorder,
+          borderTopWidth: 1,
+          paddingTop: 4,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
+        tabBarIcon: ({ focused, color }) => {
+          let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
+
+          if (route.name === 'HomeTab') {
+            iconName = focused ? 'home' : 'home-outline';
+          } else if (route.name === 'ExploreTab') {
+            iconName = focused ? 'compass' : 'compass-outline';
+          } else if (route.name === 'BookmarksTab') {
+            iconName = focused ? 'bookmark' : 'bookmark-outline';
+          } else if (route.name === 'ProfileTab') {
+            iconName = focused ? 'person' : 'person-outline';
+          }
+
+          return <Ionicons name={iconName} size={ICON_SIZES.lg} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Home' }} />
+      <Tab.Screen name="ExploreTab" component={ExploreScreen} options={{ title: 'Explore' }} />
+      <Tab.Screen
+        name="BookmarksTab"
+        component={BookmarksScreen}
+        options={{
+          title: 'Bookmarks',
+          tabBarBadge:
+            bookmarks.length > 0 ? (bookmarks.length > 99 ? '99+' : bookmarks.length) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.accent,
+            color: colors.white,
+            fontSize: 10,
+            fontWeight: '700',
+          },
+        }}
+      />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
+    </Tab.Navigator>
   );
 }
 
-export default function App() {
+function AppNavigator() {
+  const { colors, isDark, navigationTheme } = useAppTheme();
+
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <NavigationContainer>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer theme={navigationTheme}>
         <Stack.Navigator
-          initialRouteName="Home"
+          initialRouteName="MainTabs"
           screenOptions={{
-            headerStyle: { backgroundColor: COLORS.surface },
-            headerTintColor: COLORS.textPrimary,
+            headerStyle: { backgroundColor: colors.surface },
+            headerTintColor: colors.textPrimary,
             headerTitleStyle: {
               fontWeight: '700',
               fontSize: 17,
-              color: COLORS.textPrimary,
+              color: colors.textPrimary,
             },
             headerShadowVisible: true,
             headerBackButtonDisplayMode: 'minimal',
-            contentStyle: { backgroundColor: COLORS.background },
+            contentStyle: { backgroundColor: colors.background },
           }}
         >
           <Stack.Screen
-            name="Home"
-            component={HomeScreen}
-            options={{
-              headerTitle: () => <BrandHeaderTitle />,
-            }}
+            name="MainTabs"
+            component={MainTabsNavigator}
+            options={{ headerShown: false }}
           />
           <Stack.Screen
             name="Detail"
@@ -57,26 +116,20 @@ export default function App() {
           />
         </Stack.Navigator>
       </NavigationContainer>
-    </SafeAreaProvider>
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  brandDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: COLORS.accent,
-  },
-  brandTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    letterSpacing: -0.3,
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <BookmarksProvider>
+          <NewsProvider>
+            <AppNavigator />
+          </NewsProvider>
+        </BookmarksProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
