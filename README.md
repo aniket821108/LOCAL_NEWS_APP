@@ -2,7 +2,8 @@
 
 A modern, editorial-style mobile and web news reader built with React Native, Expo, and TypeScript.
 
-**Live Web Demo:** [https://localnewsapp.vercel.app](https://localnewsapp.vercel.app)
+**Live Web Demo:** [https://localnewsapp.vercel.app](https://localnewsapp.vercel.app)  
+**Download Android APK:** [Latest Release (v1.0.0)](https://github.com/aniket821108/LOCAL_NEWS_APP/releases/latest)
 
 ## Features
 
