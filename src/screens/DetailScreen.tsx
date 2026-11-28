@@ -117,14 +117,9 @@ export function DetailScreen({ navigation, route }: DetailScreenProps) {
     }
 
     try {
-      const supported = await Linking.canOpenURL(targetUrl);
-      if (!supported) {
-        Alert.alert('Unable to Open Link', 'Your device cannot open this article link.');
-        return;
-      }
       await Linking.openURL(targetUrl);
     } catch {
-      Alert.alert('Unable to Open Link', 'Something went wrong while opening the article.');
+      Alert.alert('Unable to Open Link', 'Your device cannot open this article link right now.');
     }
   }, [article.url]);
 
