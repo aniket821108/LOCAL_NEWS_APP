@@ -48,6 +48,8 @@ A fast, clean mobile news reader inspired by regional Indian news and classified
 │       ├── date.ts               # Relative and full timestamp formatting helpers
 │       └── filterArticles.ts     # Client-side title filter helper
 └── assets/                       # App icons and splash assets
+└── docs/
+    └── screenshots/              # App screenshots showcased in README
 ```
 
 ## Setup & Running Locally
@@ -83,12 +85,13 @@ npx expo-doctor    # Expo SDK & dependency health checks
 
 ## Screenshots
 
-> Replace the placeholders below with device screenshots after running in Expo Go.
+| News Feed (`HomeScreen`) | Article Detail (`DetailScreen`) |
+| :---: | :---: |
+| <img src="./docs/screenshots/home-feed.png" alt="LocalNews Home Feed" width="280" /> | <img src="./docs/screenshots/article-detail.png" alt="LocalNews Article Detail" width="280" /> |
 
-| News Feed (`HomeScreen`) | Search Filter | Article Detail (`DetailScreen`) | Error & Retry (`ErrorView`) |
-| :---: | :---: | :---: | :---: |
-| ![Home Feed Placeholder](./assets/icon.png) | ![Search Filter Placeholder](./assets/icon.png) | ![Article Detail Placeholder](./assets/icon.png) | ![Error State Placeholder](./assets/icon.png) |
-| *Placeholder — News Feed* | *Placeholder — Client-Side Search* | *Placeholder — Article Reader* | *Placeholder — Friendly Retry State* |
+### Search Focus State (`SearchBar`)
+
+<img src="./docs/screenshots/search-focus.png" alt="LocalNews Focused Search Bar" width="460" />
 
 ## License
 
