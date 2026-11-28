@@ -2,6 +2,8 @@
 
 A fast, clean mobile news reader inspired by regional Indian news and classifieds apps, built with React Native, Expo, and TypeScript.
 
+**Live Web Demo:** [https://localnewsapp.vercel.app](https://localnewsapp.vercel.app)
+
 ## Features
 
 - **Curated News Feed (`HomeScreen`)**: Displays live articles fetched from the Spaceflight News API v4 (`?limit=20`) in a smooth `FlatList` with rounded editorial cards, cover images (with fallback placeholders), source badges, and relative timestamps.
@@ -16,13 +18,15 @@ A fast, clean mobile news reader inspired by regional Indian news and classified
 - **Framework**: React Native (`0.88.1`) with Expo (`~58.1.0`)
 - **Language**: TypeScript (`~6.0.3`, strict mode)
 - **Navigation**: `@react-navigation/native` (`^7.5.2`) & `@react-navigation/native-stack` (`^7.21.1`)
-- **UI & Platform**: `react-native-safe-area-context`, `react-native-screens`, `@expo/vector-icons`, `expo-font`, `expo-status-bar`
+- **UI & Platform**: `react-native-safe-area-context`, `react-native-screens`, `@expo/vector-icons`, `expo-font`, `expo-status-bar`, `react-native-web`
 - **News API**: [Spaceflight News API v4](https://api.spaceflightnewsapi.net/v4/articles/?limit=20) (free, no API key required)
+- **Web Deployment**: Vercel (`vercel.json` with `npx expo export -p web`)
 
 ## Project Structure
 
 ```text
 ├── App.tsx                       # Root NavigationContainer and native-stack setup
+├── vercel.json                   # Vercel SPA build & rewrite configuration for Expo Web
 ├── src/
 │   ├── api/
 │   │   └── newsApi.ts            # Typed Spaceflight News API client with timeout & error handling
