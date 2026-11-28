@@ -30,7 +30,7 @@ function normalizeArticle(raw: Article): Article {
     news_site:
       typeof raw.news_site === 'string' && raw.news_site.trim()
         ? raw.news_site.trim()
-        : 'LokalNews',
+        : 'LocalNews',
     published_at: typeof raw.published_at === 'string' ? raw.published_at : '',
     url: typeof raw.url === 'string' ? raw.url.trim() : '',
   };

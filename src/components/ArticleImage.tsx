@@ -16,7 +16,7 @@ export function ArticleImage({
   uri,
   containerStyle,
   imageStyle,
-  fallbackLabel = 'LokalNews Dispatch',
+  fallbackLabel = 'LocalNews Dispatch',
   iconSize = 32,
 }: ArticleImageProps) {
   const [failedUri, setFailedUri] = useState<string | null>(null);

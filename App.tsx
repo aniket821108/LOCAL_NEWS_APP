@@ -16,7 +16,7 @@ function BrandHeaderTitle() {
   return (
     <View style={styles.brandRow}>
       <View style={styles.brandDot} />
-      <Text style={styles.brandTitle}>LokalNews</Text>
+      <Text style={styles.brandTitle}>LocalNews</Text>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-# LokalNews
+# LocalNews
 
 A fast, clean mobile news reader inspired by regional Indian news and classifieds apps, built with React Native, Expo, and TypeScript.
 
@@ -67,7 +67,7 @@ npx expo start
 
 1. Make sure your phone and development machine are on the same Wi-Fi network (or pass `--tunnel` to `npx expo start --tunnel` if behind a strict firewall).
 2. Open **Expo Go** on Android (or the Camera app / Expo Go on iOS).
-3. Scan the QR code displayed in the terminal to launch **LokalNews** on your device.
+3. Scan the QR code displayed in the terminal to launch **LocalNews** on your device.
 
 ### Verification Commands
 
