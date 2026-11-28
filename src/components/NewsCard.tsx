@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { memo, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CARD_SHADOW, COLORS, RADII, SPACING } from '../theme/tokens';
 import type { Article } from '../types';
 import { formatPublishedDate } from '../utils/date';
+import { ArticleImage } from './ArticleImage';
 
 interface NewsCardProps {
   article: Article;
@@ -12,13 +13,6 @@ interface NewsCardProps {
 }
 
 function NewsCardComponent({ article, onPress }: NewsCardProps) {
-  const [hasImageError, setHasImageError] = useState(false);
-
-  useEffect(() => {
-    setHasImageError(false);
-  }, [article.image_url]);
-
-  const showImage = Boolean(article.image_url) && !hasImageError;
   const formattedDate = formatPublishedDate(article.published_at);
 
   return (
@@ -28,21 +22,7 @@ function NewsCardComponent({ article, onPress }: NewsCardProps) {
       accessibilityLabel={`${article.title}, from ${article.news_site}, ${formattedDate}`}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <View style={styles.imageContainer}>
-        {showImage ? (
-          <Image
-            source={{ uri: article.image_url }}
-            style={styles.image}
-            resizeMode="cover"
-            onError={() => setHasImageError(true)}
-          />
-        ) : (
-          <View style={styles.imageFallback}>
-            <Ionicons name="newspaper-outline" size={32} color={COLORS.textMuted} />
-            <Text style={styles.imageFallbackText}>LokalNews Dispatch</Text>
-          </View>
-        )}
-      </View>
+      <ArticleImage uri={article.image_url} containerStyle={styles.imageContainer} />
 
       <View style={styles.content}>
         <View style={styles.metaRow}>
@@ -82,25 +62,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   imageContainer: {
-    width: '100%',
     height: 184,
-    backgroundColor: COLORS.surfaceMuted,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  imageFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-    backgroundColor: COLORS.surfaceMuted,
-  },
-  imageFallbackText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textMuted,
   },
   content: {
     padding: SPACING.lg,
